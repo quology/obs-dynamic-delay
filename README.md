@@ -4,7 +4,7 @@ Switch an active OBS stream between live and delayed playback from a native dock
 
 **Windows 11 x64 · OBS Studio 33.0.3 · H.264/AAC · RTMP/RTMPS**
 
-**[Download a Windows build](https://github.com/quology/obs-dynamic-delay/actions/workflows/windows.yml)** · [Quick start](#quick-start) · [What viewers see](#what-viewers-see) · [Compatibility](#compatibility)
+**[Download a Windows build](https://github.com/quology/obs-dynamic-delay/actions/workflows/windows.yml)** · [Quick start](#quick-start) · [What viewers see](#what-viewers-see) · [RAM estimates](#ram-estimates) · [Compatibility](#compatibility)
 
 <p>
   <img src="docs/images/dynamic-delay-dock.png" width="300" alt="Dynamic Delay dock with its delay slider, presets, and Options button">
@@ -24,7 +24,7 @@ Switch an active OBS stream between live and delayed playback from a native dock
 3. Set your target delay. When the dock shows **Live**, click the enable button for that duration, such as **Enable 30s Delay**. **Behind live** shows the effective delay once buffered playback begins.
 4. Use **Cancel Buffering** during the fill or **Return to Live** during playback. Both discard the queued footage. Returning from delayed playback switches to the current program at the next compatible keyframe.
 
-Find the start, enable, return, and toggle shortcuts in **Settings → Hotkeys**. Use **Options → Dynamic Delay Diagnostics** for connection details, RAM usage, and errors. [Troubleshooting](docs/TROUBLESHOOTING.md)
+Find the start, enable, return, and toggle shortcuts in **Settings → Hotkeys**. Use **Options → Dynamic Delay Diagnostics** for connection details, RAM usage, and errors. A one- or two-second keyframe interval helps the switches respond quickly. [Troubleshooting](docs/TROUBLESHOOTING.md)
 
 ## What viewers see
 
@@ -35,7 +35,22 @@ Find the start, enable, return, and toggle shortcuts in **Settings → Hotkeys**
 
 Turn off **Keep Gameplay Live While Buffering** in **Options** before enabling delay if you want to hide gameplay during the fill. The plugin sends through the same stream connection. OBS encodes gameplay once, and the plugin keeps the compressed audio and video in RAM only while delay is enabled. The platform's usual playback latency still applies.
 
-While live, the dock warns when the selected target is estimated to use at least **80%** of the RAM cap. It accounts for active audio tracks, packet overhead, and the higher of configured and recent encoded rates. The cap defaults to **512 MiB**. If the buffer reaches the cap, the stream stops and diagnostics show the reason. A one- or two-second keyframe interval helps the switches respond quickly. [How buffering works](docs/ARCHITECTURE.md)
+## RAM estimates
+
+The table shows how much RAM the compressed video and audio take up at each target delay. Use the **combined bitrate** of video and all streamed audio tracks. Values are rounded to the nearest MiB. Packet metadata and bitrate spikes can increase actual usage.
+
+| Target delay | 4 Mb/s total | 6 Mb/s total | 8 Mb/s total | 12 Mb/s total |
+| --- | ---: | ---: | ---: | ---: |
+| 15 s | 7 MiB | 11 MiB | 14 MiB | 21 MiB |
+| 30 s | 14 MiB | 21 MiB | 29 MiB | 43 MiB |
+| 60 s | 29 MiB | 43 MiB | 57 MiB | 86 MiB |
+| 120 s | 57 MiB | 86 MiB | 114 MiB | 172 MiB |
+| 180 s | 86 MiB | 129 MiB | 172 MiB | 257 MiB |
+| 300 s (5 min) | 143 MiB | 215 MiB | 286 MiB | 429 MiB |
+
+For other combinations, multiply the total bitrate in Mb/s by the delay in seconds and by **0.1192** to estimate the payload in MiB. For example, 6,000 kb/s video plus two 160 kb/s audio tracks totals 6.32 Mb/s, or about **23 MiB** for a 30-second delay.
+
+The default cap is **512 MiB**. While live, the dock warns when its estimate reaches **80%** of the cap, about **410 MiB** with the default. The estimate includes packet metadata and uses the higher of the configured and recent encoded rates. Check the current buffer size in **Options → Dynamic Delay Diagnostics**. If the buffer reaches the cap, the stream stops and diagnostics show the reason. [How buffering works](docs/ARCHITECTURE.md)
 
 ## Compatibility
 

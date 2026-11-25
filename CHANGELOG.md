@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Updated the GitHub README with dock screenshots, Windows downloads, a quick start, and a comparison of the two buffering modes.
+- Added delay buffer RAM estimates by duration and combined stream bitrate.
 
 ## 0.2.7
 
