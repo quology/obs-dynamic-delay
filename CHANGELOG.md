@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7
+
+- Added a native Options dropdown to the dock for plugin stream startup, the live-buffering setting, and diagnostics.
+
 ## 0.2.6
 
 - Show when viewers are still live, when replay starts, and how far playback is behind live.

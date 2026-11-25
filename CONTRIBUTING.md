@@ -4,6 +4,7 @@ The plugin targets Windows x64 and the OBS version pinned by `scripts/build.ps1`
 
 For buffering or splice changes, cover the live-fill and holding-screen modes, plus reconnects during an active delay.
 For dock readout changes, check both buffering modes and confirm the RAM warning appears for risky targets and clears for shorter ones.
+For menu changes, check stream startup, setting persistence, and diagnostics through the dock's Options menu.
 
 Keep commits focused and describe the behavior they change. Update the changelog and the relevant documentation for user-visible changes. See [AGENTS.md](AGENTS.md) for the project's synchronization rules and [THIRD-PARTY.md](THIRD-PARTY.md) for upstream code and notices.
 

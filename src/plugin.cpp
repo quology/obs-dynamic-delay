@@ -19,6 +19,7 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMenu>
 #include <QPointer>
 #include <QPushButton>
 #include <QSignalBlocker>
@@ -107,7 +108,7 @@ public:
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         setStyleSheet(QStringLiteral(
             "QLabel, QCheckBox, QSpinBox, QPushButton { font-size: 12px; } "
-            "QPushButton[compactDelayButton=\"true\"], QSpinBox#delayTarget { "
+            "QPushButton[compactDelayButton=\"true\"], QPushButton#delayOptionsButton, QSpinBox#delayTarget { "
             "min-height: 24px; max-height: 24px; margin: 0; "
             "padding-top: 0; padding-bottom: 0; border-radius: 2px; } "
             "QPushButton[compactDelayButton=\"true\"] { padding: 0 6px; } "
@@ -185,8 +186,17 @@ public:
         layout->addLayout(presets);
         countdown_->setObjectName(QStringLiteral("delayViewerCountdown"));
         countdown_->setToolTip(tr("Shows the countdown on the holding screen. Turn off Keep Gameplay Live While "
-                                  "Buffering in the Tools menu to use it."));
-        layout->addWidget(countdown_);
+                                  "Buffering in Options to use it."));
+        auto *optionsButton = new QPushButton(tr("Options"), this);
+        optionsButton->setObjectName(QStringLiteral("delayOptionsButton"));
+        optionsButton->setAccessibleName(tr("Dynamic Delay options"));
+        optionsButton->setFixedHeight(buttonHeight);
+        auto *optionsRow = new QHBoxLayout;
+        optionsRow->setSpacing(dockSpacing);
+        optionsRow->addWidget(countdown_, 0, Qt::AlignVCenter);
+        optionsRow->addStretch();
+        optionsRow->addWidget(optionsButton);
+        layout->addLayout(optionsRow);
 
         ramWarning_->setObjectName(QStringLiteral("delayRamWarning"));
         ramWarning_->setWordWrap(true);
@@ -202,6 +212,7 @@ public:
         layout->addStretch();
 
         load();
+        setupOptions(optionsButton);
         slider_->setValue(seconds_->value());
         syncPresets();
 
@@ -257,30 +268,6 @@ public:
                 obs_hotkey_unregister(id);
         }
         hotkeysRegistered_ = false;
-    }
-
-    void addToolsActions()
-    {
-        startAction_ = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction(
-            tr("Start Streaming with Dynamic Delay").toUtf8().constData()));
-        if (startAction_)
-            connect(startAction_, &QAction::triggered, this, [this] { startStream(); });
-        liveBufferingAction_ = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction(
-            tr("Keep Gameplay Live While Buffering").toUtf8().constData()));
-        if (liveBufferingAction_) {
-            liveBufferingAction_->setCheckable(true);
-            liveBufferingAction_->setChecked(liveWhileBuffering_);
-            connect(liveBufferingAction_, &QAction::toggled, this, [this](bool checked) {
-                liveWhileBuffering_ = checked;
-                save();
-                refresh();
-            });
-        }
-        auto *diagnostics = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction(
-            tr("Dynamic Delay Diagnostics").toUtf8().constData()));
-        if (diagnostics)
-            connect(diagnostics, &QAction::triggered, this, [this] { showDiagnostics(); });
-        refresh();
     }
 
     void refresh()
@@ -362,8 +349,7 @@ public:
         seconds_->setEnabled(targetsEnabled);
         slider_->setEnabled(targetsEnabled);
         countdown_->setEnabled(targetsEnabled && !liveWhileBuffering_);
-        if (liveBufferingAction_)
-            liveBufferingAction_->setEnabled(targetsEnabled);
+        liveBufferingAction_->setEnabled(targetsEnabled);
         for (auto *preset : presetButtons_)
             preset->setEnabled(targetsEnabled);
         action_->setText(actionText);
@@ -381,8 +367,7 @@ public:
             ramWarning_->setVisible(!warning.isEmpty());
             action_->setAccessibleDescription(warning);
         }
-        if (startAction_)
-            startAction_->setEnabled(!streaming && !reconnecting && !startIssued_);
+        startAction_->setEnabled(!streaming && !reconnecting && !startIssued_);
 
         if (diagnostics_ && diagnostics_->isVisible()) {
             diagnosticConnection_->setText(reconnecting ? tr("Reconnecting") : status.connected ? tr("Connected") :
@@ -393,7 +378,7 @@ public:
                                       .arg(static_cast<double>(status.bytes) * 100.0 / static_cast<double>(limit), 0, 'f', 0));
             auto message = status.error.isEmpty() ? uiError_ : status.error;
             if (message.isEmpty() && streaming && !ownsOutput)
-                message = tr("Use Tools → Start Streaming with Dynamic Delay for the next session.");
+                message = tr("Use Options → Start Streaming with Dynamic Delay for the next session.");
             if (message.isEmpty() && status.waitingForKeyframe)
                 message = tr("Waiting for a keyframe.");
             diagnosticDetail_->setText(message.isEmpty() ? tr("No issues reported.") : message);
@@ -408,6 +393,27 @@ public:
     }
 
 private:
+    void setupOptions(QPushButton *button)
+    {
+        auto *menu = new QMenu(button);
+        menu->setObjectName(QStringLiteral("delayOptionsMenu"));
+        startAction_ = menu->addAction(tr("Start Streaming with Dynamic Delay"), this, [this] { startStream(); });
+        startAction_->setObjectName(QStringLiteral("delayOptionStart"));
+        menu->addSeparator();
+        liveBufferingAction_ = menu->addAction(tr("Keep Gameplay Live While Buffering"));
+        liveBufferingAction_->setObjectName(QStringLiteral("delayOptionLiveBuffering"));
+        liveBufferingAction_->setCheckable(true);
+        liveBufferingAction_->setChecked(liveWhileBuffering_);
+        connect(liveBufferingAction_, &QAction::toggled, this, [this](bool checked) {
+            liveWhileBuffering_ = checked;
+            save();
+            refresh();
+        });
+        auto *diagnostics = menu->addAction(tr("Dynamic Delay Diagnostics"), this, [this] { showDiagnostics(); });
+        diagnostics->setObjectName(QStringLiteral("delayOptionDiagnostics"));
+        button->setMenu(menu);
+    }
+
     void syncPresets()
     {
         for (std::size_t i = 0; i < delayPresets.size(); ++i)
@@ -606,8 +612,8 @@ private:
     bool startIssued_ = false;
     QString uiError_;
     QString dotColor_;
-    QPointer<QAction> startAction_;
-    QPointer<QAction> liveBufferingAction_;
+    QAction *startAction_ = nullptr;
+    QAction *liveBufferingAction_ = nullptr;
     QDialog *diagnostics_ = nullptr;
     QLabel *diagnosticConnection_ = nullptr;
     QLabel *diagnosticMemory_ = nullptr;
@@ -638,10 +644,8 @@ void frontendEvent(enum obs_frontend_event event, void *)
             os_mkdirs(path);
         bfree(path);
         auto widget = std::make_unique<Dock>();
-        if (obs_frontend_add_dock_by_id(dockId, "Dynamic Delay", widget.get())) {
+        if (obs_frontend_add_dock_by_id(dockId, "Dynamic Delay", widget.get()))
             dock = widget.release();
-            dock->addToolsActions();
-        }
     } else if (event == OBS_FRONTEND_EVENT_EXIT) {
         if (dock)
             dock->shutdown();
