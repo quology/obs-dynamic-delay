@@ -3,6 +3,7 @@
 #include <windows.h>
 
 #include "output.hpp"
+#include "delay_queue.hpp"
 #include <mbedtls/threading.h>
 #include <obs-module.h>
 #include <obs-frontend-api.h>
@@ -187,6 +188,12 @@ public:
                                   "Buffering in the Tools menu to use it."));
         layout->addWidget(countdown_);
 
+        ramWarning_->setObjectName(QStringLiteral("delayRamWarning"));
+        ramWarning_->setWordWrap(true);
+        ramWarning_->setToolTip(tr("Shorten the delay to reduce the risk of a stream stop."));
+        ramWarning_->hide();
+        layout->addWidget(ramWarning_);
+
         action_->setObjectName(QStringLiteral("delayAction"));
         action_->setProperty("compactDelayButton", true);
         action_->setProperty("class", QStringLiteral("button-primary"));
@@ -286,6 +293,8 @@ public:
         if (streaming || reconnecting)
             startIssued_ = false;
         QString label;
+        auto caption = tr("Effective delay");
+        auto readout = tr("%1 s").arg(status.effectiveSeconds, 0, 'f', 1);
         QString actionText = tr("Enable %1s Delay").arg(seconds_->value());
         const char *color = "#898D95";
         bool actionEnabled = false;
@@ -299,19 +308,33 @@ public:
             actionEnabled = status.connected;
             break;
         case State::Buffering:
-            label = tr("Buffering");
+            label = reconnecting && !status.connected ? tr("Reconnecting") : tr("Buffering");
+            if (status.sendingLiveDuringFill)
+                label = tr("Still live");
+            else if (status.sendingHoldingScreen)
+                label = tr("Holding screen");
+            if (!status.connected || status.waitingForKeyframe) {
+                caption = status.connected ? tr("Waiting for keyframe") : tr("Waiting for connection");
+                readout = QStringLiteral("—");
+            } else {
+                caption = status.sendingLiveDuringFill ? tr("Replay starts in") : tr("Gameplay starts in");
+                readout = tr("%1 s").arg(status.secondsRemaining);
+            }
             color = "#AD771F";
             actionText = tr("Cancel Buffering");
             actionEnabled = canReturn;
             break;
         case State::Delayed:
             label = tr("Delayed");
+            caption = tr("Behind live");
             color = "#9064CE";
             actionText = tr("Return to Live");
             actionEnabled = canReturn;
             break;
         case State::Returning:
             label = tr("Returning");
+            caption = status.connected ? tr("Waiting for keyframe") : tr("Waiting for connection");
+            readout = QStringLiteral("—");
             color = "#AD771F";
             actionText = tr("Return to Live");
             break;
@@ -332,15 +355,9 @@ public:
             statusDot_->setStyleSheet(QStringLiteral("background-color: %1; border: none; border-radius: 3px;").arg(dotColor_));
         }
 
-        if (status.state == State::Buffering) {
-            effectiveCaption_->setText(tr("Buffer countdown"));
-            effective_->setText(tr("%1 s").arg(status.secondsRemaining));
-            effective_->setAccessibleName(tr("Buffering countdown, %1 seconds").arg(status.secondsRemaining));
-        } else {
-            effectiveCaption_->setText(tr("Effective delay"));
-            effective_->setText(tr("%1 s").arg(status.effectiveSeconds, 0, 'f', 1));
-            effective_->setAccessibleName(tr("Effective delay, %1").arg(effective_->text()));
-        }
+        effectiveCaption_->setText(caption);
+        effective_->setText(readout);
+        effective_->setAccessibleName(tr("%1, %2").arg(caption, readout));
 
         seconds_->setEnabled(targetsEnabled);
         slider_->setEnabled(targetsEnabled);
@@ -351,6 +368,19 @@ public:
             preset->setEnabled(targetsEnabled);
         action_->setText(actionText);
         action_->setEnabled(actionEnabled);
+        QString warning;
+        if (status.connected && status.state == State::Live) {
+            const auto estimate = estimateBuffer(status.bufferBytesPerSecond, seconds_->value(), capacityBytes_);
+            if (estimate.warn)
+                warning = tr("RAM warning · %1/%2 MiB estimated")
+                    .arg(estimate.bytes / mebibyte, 0, 'f', 0)
+                    .arg(static_cast<double>(capacityBytes_) / mebibyte, 0, 'f', 0);
+        }
+        if (ramWarning_->text() != warning) {
+            ramWarning_->setText(warning);
+            ramWarning_->setVisible(!warning.isEmpty());
+            action_->setAccessibleDescription(warning);
+        }
         if (startAction_)
             startAction_->setEnabled(!streaming && !reconnecting && !startIssued_);
 
@@ -585,6 +615,7 @@ private:
     QLabel *state_ = new QLabel;
     QLabel *effectiveCaption_ = new QLabel;
     QLabel *effective_ = new QLabel;
+    QLabel *ramWarning_ = new QLabel;
     QFrame *statusDot_ = new QFrame;
     QPushButton *action_ = new QPushButton;
     QSpinBox *seconds_ = new QSpinBox;

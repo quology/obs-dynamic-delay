@@ -6,6 +6,7 @@
 
 #include <obs-avc.h>
 #include <util/bmem.h>
+#include <util/dstr.h>
 #include <util/platform.h>
 
 #include <algorithm>
@@ -34,6 +35,19 @@ struct PacketRef {
     ~PacketRef() { obs_encoder_packet_release(&packet); }
     encoder_packet packet{};
 };
+
+constexpr std::size_t packetStorageOverhead = sizeof(PacketRef) + 64;
+
+double configuredKbps(obs_encoder_t *encoder)
+{
+    auto *settings = obs_encoder_get_settings(encoder);
+    const auto *mode = obs_data_get_string(settings, "rate_control");
+    const bool bitrateBased = !*mode || astrcmpi(mode, "CBR") == 0 || astrcmpi(mode, "VBR") == 0 ||
+        astrcmpi(mode, "ABR") == 0 || astrcmpi(mode, "CBR_HQ") == 0 || astrcmpi(mode, "VBR_HQ") == 0;
+    const auto bitrate = bitrateBased ? obs_data_get_int(settings, "bitrate") : 0;
+    obs_data_release(settings);
+    return static_cast<double>(std::max(bitrate, 0LL));
+}
 
 bool isIdr(const encoder_packet &packet)
 {
@@ -187,8 +201,21 @@ public:
             }
             connected_ = false;
             holdingSent_ = false;
-            for (std::size_t i = 0; i < activeAudio_.size(); ++i)
-                activeAudio_[i] = obs_output_get_audio_encoder(output_, i) != nullptr;
+            const auto *videoOutput = obs_encoder_video(video);
+            const auto *videoInfo = videoOutput ? video_output_get_info(videoOutput) : nullptr;
+            const auto divisor = obs_encoder_get_frame_rate_divisor(video);
+            double packetsPerSecond = videoInfo && videoInfo->fps_den && divisor
+                ? static_cast<double>(videoInfo->fps_num) / videoInfo->fps_den / divisor : 0;
+            double kbps = configuredKbps(video);
+            for (std::size_t i = 0; i < activeAudio_.size(); ++i) {
+                auto *audio = obs_output_get_audio_encoder(output_, i);
+                activeAudio_[i] = audio != nullptr;
+                if (audio) {
+                    kbps += configuredKbps(audio);
+                    packetsPerSecond += obs_encoder_get_sample_rate(audio) / 1024.0;
+                }
+            }
+            configuredBufferRate_ = kbps * 125 + packetsPerSecond * packetStorageOverhead;
             timeline_ = {};
             resetDelay();
             cv_.notify_one();
@@ -271,10 +298,13 @@ public:
         Status result;
         result.state = state_;
         result.connected = connected_ && dd_rtmp_ready(transport_);
+        result.sendingLiveDuringFill = result.connected && state_ == State::Buffering && liveBuffering_;
+        result.sendingHoldingScreen = result.connected && state_ == State::Buffering && holdingSent_;
         result.waitingForKeyframe = (state_ == State::Buffering && !haveAnchor_) || state_ == State::Returning;
         result.secondsRemaining = remaining(now);
         if (state_ == State::Delayed)
             result.effectiveSeconds = options_.seconds + schedulingLag_.count() / 1'000'000.0;
+        result.bufferBytesPerSecond = std::max(configuredBufferRate_, packetRate_.bytesPerSecond());
         result.bytes = queue_ ? queue_->bytes() : 0;
         result.capacity = options_.capacity;
         result.error = error_;
@@ -298,6 +328,7 @@ public:
         const auto stamp = timing(*packet);
         if (!connected_) {
             connected_ = true;
+            packetRate_ = {};
             lastAudio_.fill(now);
             if (state_ == State::Returning) {
                 waitSince_ = now;
@@ -317,6 +348,8 @@ public:
         }
         auto previousInput = lastInput_;
         lastInput_ = now;
+        const auto storageBytes = packet->size + packetStorageOverhead;
+        packetRate_.observe(now, storageBytes);
         if (packet->type == OBS_ENCODER_VIDEO)
             lastVideo_ = now;
         else
@@ -380,7 +413,7 @@ public:
         }
         recordInput(*packet, stamp.dts);
         try {
-            if (retain && !queue_->push(PacketRef(*packet), packet->size + sizeof(PacketRef) + 64)) {
+            if (retain && !queue_->push(PacketRef(*packet), storageBytes)) {
                 fault("The delay buffer reached its RAM limit. The stream was stopped.");
                 return;
             }
@@ -769,6 +802,8 @@ private:
     std::vector<uint8_t> pendingParameterSets_;
     Micros schedulingLag_{};
     Options options_;
+    double configuredBufferRate_ = 0;
+    PacketRate packetRate_;
     HoldingSpec spec_;
     QString error_;
     Timeline timeline_;

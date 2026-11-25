@@ -23,9 +23,12 @@ struct Options {
 struct Status {
     State state = State::Live;
     bool connected = false;
+    bool sendingLiveDuringFill = false;
+    bool sendingHoldingScreen = false;
     bool waitingForKeyframe = false;
     int secondsRemaining = 0;
     double effectiveSeconds = 0;
+    double bufferBytesPerSecond = 0;
     std::size_t bytes = 0;
     std::size_t capacity = 0;
     QString error;

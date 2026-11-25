@@ -12,6 +12,39 @@ namespace delay {
 using Clock = std::chrono::steady_clock;
 using Micros = std::chrono::microseconds;
 
+class PacketRate {
+public:
+    void observe(Clock::time_point now, std::size_t bytes)
+    {
+        if (!windowBytes_)
+            windowStart_ = now;
+        auto elapsed = now - windowStart_;
+        if (elapsed >= std::chrono::seconds(3)) {
+            bytesPerSecond_ = static_cast<double>(windowBytes_) / std::chrono::duration<double>(elapsed).count();
+            windowStart_ = now;
+            windowBytes_ = 0;
+        }
+        windowBytes_ += bytes;
+    }
+    double bytesPerSecond() const { return bytesPerSecond_; }
+
+private:
+    Clock::time_point windowStart_{};
+    std::size_t windowBytes_ = 0;
+    double bytesPerSecond_ = 0;
+};
+
+struct BufferEstimate {
+    double bytes;
+    bool warn;
+};
+
+inline BufferEstimate estimateBuffer(double bytesPerSecond, int seconds, std::size_t capacity)
+{
+    const double bytes = bytesPerSecond * seconds;
+    return {bytes, capacity > 0 && bytes >= 0.8 * static_cast<double>(capacity)};
+}
+
 template<class Packet> class PacketQueue {
 public:
     explicit PacketQueue(std::size_t limit) : limit_(limit) {}

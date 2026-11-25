@@ -8,6 +8,7 @@
 | Waiting for a keyframe | Configure a 1- or 2-second keyframe interval in the OBS encoder. Delay pacing begins when a newly captured IDR arrives. |
 | Viewers see the same gameplay twice | **Keep Gameplay Live While Buffering** plays the live program through the fill and then jumps back to the first buffered keyframe. Turn off this setting under Tools to use the holding screen and optional viewer countdown. |
 | RAM cap stops a stream | Reduce the target or bitrate. Include active AAC track bitrates and margin for bitrate peaks. |
+| RAM warning before enabling | The estimated queue size is at least 80% of the cap. Shorten the delay. Recent bitrate and future scene complexity can change the final size. |
 | Holding media fails | If you previously configured a custom image or video, verify that the saved path still points to a readable local file. The holding path requires supported AAC-LC settings and even SDR video dimensions. |
 | Custom video increases CPU use | The holding worker decodes, scales and encodes the clip during buffering. A black or still-image hold uses cached compressed frames. |
 | Playback stalls on a platform | Try the same encoder, service and track combination against the controlled endpoint first. Some ingests handle midstream AVC sequence headers or extra audio tracks differently. |

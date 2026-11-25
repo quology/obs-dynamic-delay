@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.6
+
+- Show when viewers are still live, when replay starts, and how far playback is behind live.
+- Warn before enabling a delay estimated to use at least 80% of the RAM limit.
+
 ## 0.2.5
 
 - Keep gameplay and audio live while the buffer fills, then replay the buffered program at normal speed. Canceling the fill keeps the live picture continuous.

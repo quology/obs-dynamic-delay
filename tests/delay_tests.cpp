@@ -33,6 +33,22 @@ int main()
     }
     require(first.use_count() == 1, "Discarding a delay must release all retained references.");
 
+    PacketRate rate;
+    const auto epoch = Clock::time_point{};
+    rate.observe(epoch, 420);
+    rate.observe(epoch + 1s, 600);
+    require(rate.bytesPerSecond() == 0, "A partial live sample must not set the measured rate.");
+    rate.observe(epoch + 2s, 480);
+    rate.observe(epoch + 3s, 180);
+    require(rate.bytesPerSecond() == 500, "The measured rate includes every packet in the complete interval.");
+    rate.observe(epoch + 6s, 90);
+    require(rate.bytesPerSecond() == 60, "A later sample replaces the previous rate.");
+    require(!estimateBuffer(0, 300, 1000).warn, "An unknown rate must not trigger a warning.");
+    require(!estimateBuffer(10, 79, 1000).warn, "A low estimate must not trigger a warning.");
+    require(estimateBuffer(10, 80, 1000).warn, "The warning begins at 80 percent of the memory limit.");
+    auto estimate = estimateBuffer(10, 120, 1000);
+    require(estimate.warn && estimate.bytes == 1200, "An over-limit estimate must warn and retain its full size.");
+
     Playout playout;
     auto start = Clock::time_point(15s);
     playout.anchor(start, 900'000, 600s);
