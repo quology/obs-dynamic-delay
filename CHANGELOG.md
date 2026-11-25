@@ -1,0 +1,52 @@
+# Changelog
+
+## Unreleased
+
+- Added GitHub-hosted Windows x64 builds, test and package artifacts, and manual versioned releases.
+- Added contribution and synchronization instructions. Package names now use the configured CMake project version.
+
+## 0.2.4
+
+- Added a native slider synchronized with the target field and presets. The dock accepts delays from 1 through 300 seconds in one-second steps.
+- Locked the slider during buffering, delayed playback, and return to live.
+
+## 0.2.3
+
+- Flattened the dock and combined stream status with the effective delay readout.
+- Restored rectangular OBS buttons, the standard checkbox, and OBS accent highlighting. The Enable button displays the selected duration.
+
+## 0.2.2
+
+- Blended the rounded controls with the active OBS palette and limited panel width in wide docks.
+
+## 0.2.1
+
+- Styled the dock as a rounded panel with a stepper-free target input and pill-shaped presets and action button.
+- Adapted the reference styling to the active OBS light or dark theme.
+
+## 0.2.0
+
+- Rebuilt the dock as a compact native layout with a state indicator, an effective delay countdown, and one context-sensitive delay action.
+- Added 15-, 30-, 60-, 120-, and 180-second presets. Target controls lock during an active delay.
+- Moved stream startup and diagnostics to the OBS Tools menu.
+
+## 0.1.3
+
+- Redesigned the dock with an at-a-glance status panel and RAM meter, selected presets, and highlighted streaming actions.
+
+## 0.1.2
+
+- Removed the Extra audio mixes checkboxes from the dock. Existing saved mixes still apply.
+
+## 0.1.1
+
+- Added 15-, 20-, 30-, and 180-second delay presets alongside custom durations.
+- Removed the RAM limit, holding screen, and media file controls from the dock. Existing saved values still apply.
+
+## 0.1.0
+
+- Registered a native H.264/AAC RTMP and RTMPS output using the OBS 33.0.3 sender.
+- Added live, buffering, delayed, and keyframe-gated return-to-live operation with a bounded, reference-counted RAM FIFO.
+- Added black, image, and video holding media with optional countdown and silence on each active AAC track.
+- Added a native dock, OBS hotkeys, route selection, optional additional audio mixes, and reconnect handling.
+- Added Windows CMake builds, automated tests, benchmark collection, ZIP packaging, and an Inno Setup installer.

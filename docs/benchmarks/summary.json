@@ -1,0 +1,47 @@
+{
+  "stock": {
+    "obsFps": 30.0,
+    "renderMs": 0.134,
+    "cpuPercent": 0.327,
+    "obsRssMiB": 181.882,
+    "gpuPercent": 66.542,
+    "encoderPercent": 19.833,
+    "gpuMemoryMiB": 2841.5,
+    "networkCongestion": 0.0,
+    "renderSkipped": 0,
+    "encodeSkipped": 0,
+    "networkDropped": 0,
+    "networkBytes": 4987686,
+    "networkReconnectingSamples": 0
+  },
+  "plugin_live": {
+    "obsFps": 30.0,
+    "renderMs": 0.129,
+    "cpuPercent": 0.301,
+    "obsRssMiB": 181.993,
+    "gpuPercent": 80.542,
+    "encoderPercent": 19.25,
+    "gpuMemoryMiB": 2792.25,
+    "networkCongestion": 0.0,
+    "renderSkipped": 0,
+    "encodeSkipped": 0,
+    "networkDropped": 0,
+    "networkBytes": 4987732,
+    "networkReconnectingSamples": 0
+  },
+  "plugin_delayed": {
+    "obsFps": 30.0,
+    "renderMs": 0.13,
+    "cpuPercent": 0.313,
+    "obsRssMiB": 182.088,
+    "gpuPercent": 93.417,
+    "encoderPercent": 19.083,
+    "gpuMemoryMiB": 2773.542,
+    "networkCongestion": 0.0,
+    "renderSkipped": 0,
+    "encodeSkipped": 0,
+    "networkDropped": 0,
+    "networkBytes": 4995207,
+    "networkReconnectingSamples": 0
+  }
+}

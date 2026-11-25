@@ -1,0 +1,9 @@
+# Third-party source and licenses
+
+Dynamic Delay source is licensed GPL-2.0-or-later. See [LICENSE](LICENSE).
+
+- The vendored RTMP sender, FLV muxer, Happy Eyeballs implementation, and option parser are from OBS Studio 33.0.3, commit `f2aa9ce69caa7239ef26660b5889de4f53d9880e`. In-file license terms and notices apply. The transport changes are in `vendor/obs/obs-outputs/rtmp-stream.c` and `rtmp-stream.h`. librtmp includes LGPL-2.1-or-later, GPL, and permissive components with individual headers. [OBS Studio source](https://github.com/obsproject/obs-studio/tree/33.0.3)
+- The OBS plugin template supplied the module, locale, and Windows dependency conventions. The template license is reproduced in `vendor/OBS-PLUGIN-TEMPLATE-LICENSE`. [OBS plugin template](https://github.com/obsproject/obs-plugintemplate/tree/3e7d7ac3b5342cd7d9b88890b9c70b472d1520fc)
+- The build links OBS's published Windows dependency distribution dated 2026-10-23. The statically linked libraries include Mbed TLS and Jansson. The plugin uses the installed OBS, Qt, FFmpeg, zlib, and Windows pthreads DLLs. Their licenses and corresponding source references are maintained by obs-deps. [OBS dependency release](https://github.com/obsproject/obs-deps/releases/tag/2026-10-23)
+- The Mbed TLS 3.6.4 and Jansson 2.14.1 notices shipped in that dependency release are copied under `vendor/licenses` and installed with the binary. The corresponding library releases include source. [Mbed TLS 3.6.4](https://github.com/Mbed-TLS/mbedtls/tree/mbedtls-3.6.4) · [Jansson 2.14.1](https://github.com/akheron/jansson/tree/v2.14.1)
+- InstantDelay was used as a functional reference. Its code, binaries, media, and interface assets are absent from this project. [InstantDelay releases](https://github.com/Lypningeuh/Instantdelay-releases/releases)
