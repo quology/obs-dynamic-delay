@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.8
 
+This release targets OBS Studio 33.0.3 on Windows 11 x64 with H.264 video and AAC audio. Close OBS before installing. To start a stream with the plugin, open the Dynamic Delay dock and select **Options → Start Streaming with Dynamic Delay**.
+
+- The RAM warning suggests a shorter delay based on the current stream bitrate and RAM cap.
+- Added a short OBS demo showing the delay and return-to-live transitions.
 - Updated the GitHub README with dock screenshots, Windows downloads, a quick start, and a comparison of the two buffering modes.
 - Added delay buffer RAM estimates by duration and combined stream bitrate.
 

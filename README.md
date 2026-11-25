@@ -4,17 +4,23 @@ Switch an active OBS stream between live and delayed playback from a native dock
 
 **Windows 11 x64 · OBS Studio 33.0.3 · H.264/AAC · RTMP/RTMPS**
 
-**[Download a Windows build](https://github.com/quology/obs-dynamic-delay/actions/workflows/windows.yml)** · [Quick start](#quick-start) · [What viewers see](#what-viewers-see) · [RAM estimates](#ram-estimates) · [Compatibility](#compatibility)
+**[Download the latest release](https://github.com/quology/obs-dynamic-delay/releases/latest)** · [Demo](#demo) · [Quick start](#quick-start) · [What viewers see](#what-viewers-see) · [RAM estimates](#ram-estimates) · [Compatibility](#compatibility)
 
 <p>
   <img src="docs/images/dynamic-delay-dock.png" width="300" alt="Dynamic Delay dock with its delay slider, presets, and Options button">
   <img src="docs/images/dynamic-delay-options.png" width="271" align="top" alt="Options menu with stream startup, live buffering, and diagnostics commands">
 </p>
 
+## Demo
+
+The dock is on the left and the local RTMP viewer feed is on the right. Watch the program clock jump back when a four-second delay begins and jump ahead when the streamer returns to live.
+
+![OBS dock and local viewer feed during enable delay and return to live](docs/images/dynamic-delay-demo.gif)
+
 ## Install
 
-1. Sign in to GitHub and open the latest successful **main** run under **Windows x64**. Download the **obs-dynamic-delay-windows-x64** artifact from the run's **Artifacts** section. [Windows builds](https://github.com/quology/obs-dynamic-delay/actions/workflows/windows.yml)
-2. Extract the artifact and close OBS. Run the included Windows setup executable or use the installable Windows x64 ZIP inside the artifact. The setup executable is unsigned.
+1. Sign in to GitHub and download the Windows x64 installer or ZIP from the release's **Assets** section. The same page includes the release notes and SHA-256 checksums. [Latest release](https://github.com/quology/obs-dynamic-delay/releases/latest)
+2. Close OBS before installing. Use the setup executable or the manual ZIP steps below. The setup executable is unsigned.
 3. For ZIP installation, extract the `obs-dynamic-delay` folder into `C:\ProgramData\obs-studio\plugins`. Keep the `data` folder beside `obs-dynamic-delay.dll`. For portable OBS, use the `plugins` folder under the portable installation root. [OBS plugin locations](https://obsproject.com/kb/legacy-plugin-locations)
 
 ## Quick start
@@ -50,7 +56,7 @@ The table shows how much RAM the compressed video and audio take up at each targ
 
 For other combinations, multiply the total bitrate in Mb/s by the delay in seconds and by **0.1192** to estimate the payload in MiB. For example, 6,000 kb/s video plus two 160 kb/s audio tracks totals 6.32 Mb/s, or about **23 MiB** for a 30-second delay.
 
-The default cap is **512 MiB**. While live, the dock warns when its estimate reaches **80%** of the cap, about **410 MiB** with the default. The estimate includes packet metadata and uses the higher of the configured and recent encoded rates. Check the current buffer size in **Options → Dynamic Delay Diagnostics**. If the buffer reaches the cap, the stream stops and diagnostics show the reason. [How buffering works](docs/ARCHITECTURE.md)
+The default cap is **512 MiB**. While live, the dock warns when its estimate reaches **80%** of the cap, about **410 MiB** with the default. It suggests a shorter delay targeting **70%** of the cap at the current rate. The estimate includes packet metadata and uses the higher of the configured and recent encoded rates. Check the current buffer size in **Options → Dynamic Delay Diagnostics**. If the buffer reaches the cap, the stream stops and diagnostics show the reason. [How buffering works](docs/ARCHITECTURE.md)
 
 ## Compatibility
 

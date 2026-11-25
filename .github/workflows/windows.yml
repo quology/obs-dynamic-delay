@@ -61,18 +61,26 @@ jobs:
             exit 1
           fi
           version="${RELEASE_TAG#v}"
-          if [[ ! -f "obs-dynamic-delay-$version-Windows-x64.zip" ]]; then
+          install_zip="obs-dynamic-delay-$version-Windows-x64.zip"
+          if [[ ! -f "$install_zip" ]]; then
             echo 'The release tag must match the version in CMakeLists.txt.' >&2
             exit 1
           fi
-          sha256sum --check SHA256SUMS.txt
+          tr -d '\r' < SHA256SUMS.txt | sha256sum --check -
           tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/tags" --jq '.[].name')
           if grep -Fxq -- "$RELEASE_TAG" <<< "$tags"; then
             echo 'This release tag already exists.' >&2
             exit 1
           fi
+          notes=$(mktemp)
+          unzip -p "$install_zip" obs-dynamic-delay/CHANGELOG.md | awk -v heading="## $version" '
+            { sub(/\r$/, "") }
+            /^## / { in_section = ($0 == heading); next }
+            in_section { print; if (NF) has_notes = 1 }
+            END { if (!has_notes) exit 1 }
+          ' > "$notes"
           gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Dynamic Delay $RELEASE_TAG" --generate-notes \
-            "obs-dynamic-delay-$version-Windows-x64.zip" \
+            --title "Dynamic Delay $RELEASE_TAG" --notes-file "$notes" \
+            "$install_zip" \
             "obs-dynamic-delay-$version-Windows-x64-Setup.exe" \
             "obs-dynamic-delay-$version-Source.zip" obs-dynamic-delay.dll SHA256SUMS.txt

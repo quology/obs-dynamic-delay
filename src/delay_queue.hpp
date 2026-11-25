@@ -37,12 +37,16 @@ private:
 struct BufferEstimate {
     double bytes;
     bool warn;
+    int suggestedSeconds;
 };
 
 inline BufferEstimate estimateBuffer(double bytesPerSecond, int seconds, std::size_t capacity)
 {
     const double bytes = bytesPerSecond * seconds;
-    return {bytes, capacity > 0 && bytes >= 0.8 * static_cast<double>(capacity)};
+    const double limit = static_cast<double>(capacity);
+    const bool warn = capacity > 0 && bytes >= 0.8 * limit;
+    const int suggestedSeconds = warn ? static_cast<int>(0.7 * limit / bytesPerSecond) : 0;
+    return {bytes, warn, suggestedSeconds};
 }
 
 template<class Packet> class PacketQueue {

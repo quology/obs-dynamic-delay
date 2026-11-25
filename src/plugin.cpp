@@ -200,7 +200,7 @@ public:
 
         ramWarning_->setObjectName(QStringLiteral("delayRamWarning"));
         ramWarning_->setWordWrap(true);
-        ramWarning_->setToolTip(tr("Shorten the delay to reduce the risk of a stream stop."));
+        ramWarning_->setToolTip(tr("The suggested delay targets 70% of the RAM limit at the current estimated rate."));
         ramWarning_->hide();
         layout->addWidget(ramWarning_);
 
@@ -357,10 +357,15 @@ public:
         QString warning;
         if (status.connected && status.state == State::Live) {
             const auto estimate = estimateBuffer(status.bufferBytesPerSecond, seconds_->value(), capacityBytes_);
-            if (estimate.warn)
+            if (estimate.warn) {
                 warning = tr("RAM warning · %1/%2 MiB estimated")
                     .arg(estimate.bytes / mebibyte, 0, 'f', 0)
                     .arg(static_cast<double>(capacityBytes_) / mebibyte, 0, 'f', 0);
+                warning += QLatin1Char('\n');
+                warning += estimate.suggestedSeconds >= minimumDelaySeconds
+                    ? tr("Suggested delay · %1 s or less").arg(estimate.suggestedSeconds)
+                    : tr("Lower the bitrate to leave room in the buffer.");
+            }
         }
         if (ramWarning_->text() != warning) {
             ramWarning_->setText(warning);

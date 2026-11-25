@@ -14,8 +14,8 @@ The **Windows x64** workflow compiles the plugin, runs the CTest suite, and uplo
 
 ## Versioned releases
 
-Publish only on request. Set the version in `CMakeLists.txt` and record the changes in `CHANGELOG.md`. After pushing and checking `main`, dispatch **Windows x64** on `main` with a matching `release_tag`, such as `v0.2.4`. The workflow builds and tests that commit, verifies the packaged checksums, and attaches the files to the new GitHub release. An existing version is left intact.
+Publish only on request. Set the version in `CMakeLists.txt` and add a matching version heading to `CHANGELOG.md`. The workflow uses that section as the release notes. After pushing and checking `main`, dispatch **Windows x64** on `main` with a matching `release_tag`, such as `v0.2.8`. The workflow builds and tests that commit, verifies the packaged checksums, and attaches the files to the new GitHub release. An existing version is left intact.
 
 ```powershell
-gh workflow run windows.yml --ref main -f release_tag=v0.2.4
+gh workflow run windows.yml --ref main -f release_tag=v0.2.8
 ```

@@ -48,6 +48,11 @@ int main()
     require(estimateBuffer(10, 80, 1000).warn, "The warning begins at 80 percent of the memory limit.");
     auto estimate = estimateBuffer(10, 120, 1000);
     require(estimate.warn && estimate.bytes == 1200, "An over-limit estimate must warn and retain its full size.");
+    require(estimate.suggestedSeconds == 70 && !estimateBuffer(10, estimate.suggestedSeconds, 1000).warn,
+            "The suggested delay must leave room below the warning threshold.");
+    require(estimateBuffer(13, 120, 1000).suggestedSeconds == 53, "Round the suggested delay down to a whole second.");
+    require(estimateBuffer(800, 1, 1000).suggestedSeconds == 0,
+            "When one second cannot meet the headroom target, suggest reducing the rate.");
 
     Playout playout;
     auto start = Clock::time_point(15s);
