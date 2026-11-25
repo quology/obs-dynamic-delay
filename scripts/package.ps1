@@ -24,7 +24,7 @@ $Zip = Join-Path $OutputDirectory "$Name-$Version-Windows-x64.zip"
 Compress-Archive -LiteralPath $Plugin -DestinationPath $Zip -Force
 Copy-Item -LiteralPath (Join-Path $Plugin "$Name.dll") -Destination $OutputDirectory -Force
 
-$SourcePaths = @('.github','.gitignore','AGENTS.md','CMakeLists.txt','CONTRIBUTING.md','LICENSE','README.md','THIRD-PARTY.md','CHANGELOG.md',
+$SourcePaths = @('.github','.gitignore','CMakeLists.txt','CONTRIBUTING.md','LICENSE','README.md','THIRD-PARTY.md','CHANGELOG.md',
     'cmake','data','docs','installer','scripts','src','tests','vendor')
 $SourceZip = Join-Path $OutputDirectory "$Name-$Version-Source.zip"
 & tar.exe -a -cf $SourceZip '--exclude=__pycache__' '--exclude=*.pyc' -C $Project @SourcePaths
