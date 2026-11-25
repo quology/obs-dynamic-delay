@@ -6,6 +6,7 @@
 | Enable Delay stays disabled | Start the stream using **Tools → Start Streaming with Dynamic Delay** and wait for **Live**. A stream already running through the normal OBS output must be stopped before starting a plugin stream. |
 | OBS rejects the selected output | Use one H.264 streaming video encoder with AAC audio and an RTMP or RTMPS service. Disable built-in Stream Delay and Enhanced Broadcasting. |
 | Waiting for a keyframe | Configure a 1- or 2-second keyframe interval in the OBS encoder. Delay pacing begins when a newly captured IDR arrives. |
+| Viewers see the same gameplay twice | **Keep Gameplay Live While Buffering** plays the live program through the fill and then jumps back to the first buffered keyframe. Turn off this setting under Tools to use the holding screen and optional viewer countdown. |
 | RAM cap stops a stream | Reduce the target or bitrate. Include active AAC track bitrates and margin for bitrate peaks. |
 | Holding media fails | If you previously configured a custom image or video, verify that the saved path still points to a readable local file. The holding path requires supported AAC-LC settings and even SDR video dimensions. |
 | Custom video increases CPU use | The holding worker decodes, scales and encodes the clip during buffering. A black or still-image hold uses cached compressed frames. |

@@ -64,7 +64,7 @@ def probe(capture):
                             "-of", "json", str(capture)]))
 
 
-def verify_timestamps(capture, audio_tracks):
+def verify_timestamps(capture, audio_tracks, max_gap=None):
     information = probe(capture)
     tracks = information["streams"]
     if [s["codec_name"] for s in tracks].count("h264") != 1:
@@ -80,9 +80,13 @@ def verify_timestamps(capture, audio_tracks):
         dts = int(packet["dts"])
         if dts < last.get(stream, dts):
             raise AssertionError(f"DTS regression on stream {stream}: {dts} after {last[stream]}")
+        timestamp = float(packet["dts_time"])
         if stream not in ranges:
-            ranges[stream] = [float(packet["dts_time"]), None]
-        ranges[stream][1] = float(packet["dts_time"])
+            ranges[stream] = [timestamp, None]
+        previous = ranges[stream][1]
+        if max_gap is not None and previous is not None and timestamp - previous > max_gap:
+            raise AssertionError(f"Gap of {timestamp - previous:.3f}s on stream {stream}")
+        ranges[stream][1] = timestamp
         last[stream] = dts
     if len(ranges) != audio_tracks + 1:
         raise AssertionError("A track did not deliver packets")
@@ -106,14 +110,23 @@ def color_runs(capture):
     return groups
 
 
-def verify_picture(capture, holding, seconds, verify_seek=False):
+def verify_picture(capture, holding, seconds, verify_seek=False, live_while_buffering=False):
     groups = color_runs(capture)
     print(f"Decoded color runs at 10 samples/s: {groups}", flush=True)
     meaningful = [(name, count) for name, count in groups if count >= 4]
     sequence = [name for name, _ in meaningful]
-    expected = ["red", holding, "green", "blue", "white"]
+    expected = (["red", "yellow", "green", "blue", "green", "blue", "white"] if live_while_buffering
+                else ["red", holding, "green", "blue", "white"])
     if sequence != expected:
         raise AssertionError(f"Expected {expected}, received {sequence}")
+    if live_while_buffering:
+        replay_delay = (meaningful[3][1] + meaningful[4][1]) / 10
+        if abs(replay_delay - seconds) > 0.3:
+            raise AssertionError(f"Blue gameplay replayed after {replay_delay:.1f}s, expected {seconds}s")
+        if any(color == "black" for color, _ in groups):
+            raise AssertionError("A holding frame appeared during live buffering.")
+        print(f"Gameplay continued through the fill and replayed {replay_delay:.1f}s later.", flush=True)
+        return
     holding_samples = meaningful[1][1]
     if not (seconds - 0.3) * 10 <= holding_samples <= (seconds + 2) * 10:
         raise AssertionError(f"Unexpected holding duration: {holding_samples / 10:.1f}s")
@@ -155,16 +168,29 @@ def exercise(args):
                 obs.request("StartRecord")
                 obs.request("StartReplayBuffer")
             time.sleep(2)
-            obs.hotkey("enable")
-            time.sleep(0.25)
-            color(0xFF00FF00)
-            time.sleep(args.seconds + 2.5)
+            if args.live_while_buffering:
+                # Cancel one fill, then show green and blue live before playing them again.
+                obs.hotkey("enable")
+                color(0xFF00FFFF)
+                time.sleep(1.4)
+                obs.hotkey("live")
+                time.sleep(0.7)
+                color(0xFF00FF00)
+                time.sleep(0.25)
+                obs.hotkey("enable")
+                time.sleep(args.seconds - 0.85)
+                color(0xFFFF0000)
+            else:
+                obs.hotkey("enable")
+                time.sleep(0.25)
+                color(0xFF00FF00)
+                time.sleep(args.seconds + 2.5)
+                color(0xFFFF0000)
+            time.sleep(args.seconds + 2)
             if args.recording_replay:
                 for status in ("GetRecordStatus", "GetReplayBufferStatus"):
                     if not obs.request(status)["outputActive"]:
                         raise AssertionError(f"{status} ended during delayed streaming")
-            color(0xFFFF0000)
-            time.sleep(args.seconds + 2)
             obs.hotkey("live")
             time.sleep(0.15)
             color(0xFFFFFFFF)
@@ -177,7 +203,10 @@ def exercise(args):
                 recording = Path(obs.request("StopRecord")["outputPath"])
                 obs.await_output("GetRecordStatus", False)
                 colors = [color for color, count in color_runs(recording) if count >= 4]
-                if colors != ["red", "green", "blue", "white"]:
+                expected = ["red", "green", "blue", "white"]
+                if args.live_while_buffering:
+                    expected.insert(1, "yellow")
+                if colors != expected:
                     raise AssertionError(f"Recording did not independently retain live program: {colors}")
             result = sink.wait(timeout=10)
             if result and not args.capture.exists():
@@ -194,8 +223,8 @@ def exercise(args):
                 sink.wait(timeout=10)
             obs.request("RemoveInput", inputName=name)
             obs.connection.close()
-    verify_timestamps(args.capture, args.audio_tracks)
-    verify_picture(args.capture, args.holding_color, args.seconds, args.verify_seek)
+    verify_timestamps(args.capture, args.audio_tracks, max_gap=0.3 if args.live_while_buffering else None)
+    verify_picture(args.capture, args.holding_color, args.seconds, args.verify_seek, args.live_while_buffering)
 
 
 if __name__ == "__main__":
@@ -209,4 +238,8 @@ if __name__ == "__main__":
     parser.add_argument("--audio-tracks", type=int, default=1)
     parser.add_argument("--recording-replay", action="store_true")
     parser.add_argument("--verify-seek", action="store_true")
-    exercise(parser.parse_args())
+    parser.add_argument("--live-while-buffering", action="store_true")
+    args = parser.parse_args()
+    if args.live_while_buffering and args.seconds < 2:
+        parser.error("The live-buffering fixture needs at least two seconds of delay.")
+    exercise(args)

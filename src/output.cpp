@@ -187,6 +187,8 @@ public:
             }
             connected_ = false;
             holdingSent_ = false;
+            for (std::size_t i = 0; i < activeAudio_.size(); ++i)
+                activeAudio_[i] = obs_output_get_audio_encoder(output_, i) != nullptr;
             timeline_ = {};
             resetDelay();
             cv_.notify_one();
@@ -214,15 +216,19 @@ public:
             options_ = options;
             options_.seconds = std::clamp(options.seconds, 1, 600);
             options_.capacity = std::clamp(options.capacity, std::size_t{64} << 20, std::size_t{4096} << 20);
-            spec_ = holdingSpec(output_);
+            if (!options_.liveWhileBuffering)
+                spec_ = holdingSpec(output_);
             queue_.emplace(options_.capacity);
         } catch (const std::exception &error) {
             error_ = QString::fromUtf8(error.what());
             return false;
         }
-        dd_rtmp_discard(transport_);
+        liveBuffering_ = options_.liveWhileBuffering;
+        if (!liveBuffering_)
+            dd_rtmp_discard(transport_);
         state_ = State::Buffering;
-        blog(LOG_INFO, "[Dynamic Delay] Buffering toward %d seconds", options_.seconds);
+        blog(LOG_INFO, "[Dynamic Delay] Buffering toward %d seconds with %s", options_.seconds,
+             liveBuffering_ ? "live gameplay" : "holding media");
         error_.clear();
         waitSince_ = Clock::now();
         lastInput_ = waitSince_;
@@ -241,6 +247,15 @@ public:
             return false;
         queue_.reset();
         haveAnchor_ = false;
+        const bool cancelLiveBuffering = state_ == State::Buffering && liveBuffering_ &&
+            connected_ && dd_rtmp_ready(transport_);
+        liveBuffering_ = false;
+        if (cancelLiveBuffering) {
+            state_ = State::Live;
+            error_.clear();
+            cv_.notify_one();
+            return true;
+        }
         state_ = State::Returning;
         waitSince_ = Clock::now();
         acceptAfterNs_ = os_gettime_ns();
@@ -289,6 +304,7 @@ public:
                 lastVideo_ = now;
             }
             if (state_ == State::Buffering) {
+                liveBuffering_ = false;
                 error_ = QStringLiteral("Connection restored. Refilling the configured delay.");
                 spec_ = holdingSpec(output_);
                 queue_.emplace(options_.capacity);
@@ -341,19 +357,21 @@ public:
             return;
         }
 
-        if (!haveAnchor_) {
-            if (!isIdr(*packet) || (packet->sys_dts_usec > 0 &&
-                static_cast<uint64_t>(packet->sys_dts_usec) < acceptAfterNs_ / 1000))
-                return;
+        const bool forwardLive = state_ == State::Buffering && liveBuffering_;
+        if (!haveAnchor_ && isIdr(*packet) && (packet->sys_dts_usec <= 0 ||
+            static_cast<uint64_t>(packet->sys_dts_usec) >= acceptAfterNs_ / 1000)) {
             // Wall-clock pacing uses the keyframe's arrival and the subsequent encoder DTS deltas.
             haveAnchor_ = true;
             firstDts_ = stamp.dts;
             playout_.anchor(now, firstDts_, std::chrono::seconds(options_.seconds));
-            haveInputDts_ = false;
-            inputByTrack_ = {};
+            if (!forwardLive) {
+                haveInputDts_ = false;
+                inputByTrack_ = {};
+            }
             error_.clear();
         }
-        if (stamp.dts < firstDts_)
+        const bool retain = haveAnchor_ && stamp.dts >= firstDts_;
+        if (!retain && !forwardLive)
             return;
         if (discontinuity(*packet, stamp.dts) ||
             stamp.pts - stamp.dts > 2'000'000 || stamp.dts - stamp.pts > 2'000'000) {
@@ -362,7 +380,7 @@ public:
         }
         recordInput(*packet, stamp.dts);
         try {
-            if (!queue_->push(PacketRef(*packet), packet->size + sizeof(PacketRef) + 64)) {
+            if (retain && !queue_->push(PacketRef(*packet), packet->size + sizeof(PacketRef) + 64)) {
                 fault("The delay buffer reached its RAM limit. The stream was stopped.");
                 return;
             }
@@ -370,6 +388,8 @@ public:
             fault("The delay buffer could not allocate RAM. The stream was stopped.");
             return;
         }
+        if (forwardLive)
+            submitGame(*packet, stamp, false);
         cv_.notify_one();
     }
 
@@ -473,6 +493,7 @@ private:
     {
         queue_.reset();
         haveAnchor_ = false;
+        liveBuffering_ = false;
         haveInputDts_ = false;
         inputByTrack_ = {};
         pendingParameterSets_ = {};
@@ -604,8 +625,8 @@ private:
             auto now = Clock::now();
             auto lastTrack = std::min(lastInput_, lastVideo_);
             if (state_ == State::Buffering || state_ == State::Delayed) {
-                for (std::size_t i = 0; i < spec_.audio.size(); ++i) {
-                    if (!spec_.audio[i].empty())
+                for (std::size_t i = 0; i < activeAudio_.size(); ++i) {
+                    if (activeAudio_[i])
                         lastTrack = std::min(lastTrack, lastAudio_[i]);
                 }
             }
@@ -620,13 +641,15 @@ private:
                 deadline = std::min(deadline, waitSince_ + keyframeTimeout);
 
             if (state_ == State::Buffering && haveAnchor_ && now >= playout_.due(firstDts_)) {
-                if (!holdingSent_) {
+                if (!liveBuffering_ && !holdingSent_) {
                     fault("The holding media did not start before its deadline. The stream was stopped.");
                     continue;
                 }
                 timeline_.rebase(firstDts_);
-                if (submitGameplayHeader(timeline_.map({firstDts_, firstDts_}).dts)) {
+                // After live buffering the same codec configuration is already active.
+                if (liveBuffering_ || submitGameplayHeader(timeline_.map({firstDts_, firstDts_}).dts)) {
                     state_ = State::Delayed;
+                    liveBuffering_ = false;
                     holdingSent_ = false;
                     blog(LOG_INFO, "[Dynamic Delay] Delayed playback started with %zu bytes retained", queue_->bytes());
                 }
@@ -657,7 +680,7 @@ private:
                 cv_.wait_until(lock, deadline);
                 continue;
             }
-            if (state_ == State::Buffering && !holding) {
+            if (state_ == State::Buffering && !liveBuffering_ && !holding) {
                 const auto version = generation_;
                 try {
                     const auto options = options_;
@@ -730,6 +753,7 @@ private:
     bool haveAnchor_ = false;
     bool haveInputDts_ = false;
     bool holdingSent_ = false;
+    bool liveBuffering_ = false;
     std::size_t generation_ = 1;
     int64_t firstDts_ = 0;
     int64_t lastInputDts_ = 0;
@@ -739,6 +763,7 @@ private:
     Clock::time_point lastInput_{};
     Clock::time_point lastVideo_{};
     std::array<Clock::time_point, MAX_OUTPUT_AUDIO_ENCODERS> lastAudio_{};
+    std::array<bool, MAX_OUTPUT_AUDIO_ENCODERS> activeAudio_{};
     std::array<std::optional<int64_t>, MAX_OUTPUT_AUDIO_ENCODERS + 1> inputByTrack_{};
     std::array<obs_encoder_t *, MAX_OUTPUT_AUDIO_ENCODERS> additional_{};
     std::vector<uint8_t> pendingParameterSets_;

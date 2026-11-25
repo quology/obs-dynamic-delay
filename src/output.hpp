@@ -18,6 +18,7 @@ struct Options {
     Screen screen = Screen::Black;
     QString path;
     bool countdown = false;
+    bool liveWhileBuffering = true;
 };
 struct Status {
     State state = State::Live;

@@ -2,6 +2,8 @@
 
 The plugin targets Windows x64 and the OBS version pinned by `scripts/build.ps1`. Follow the [build instructions](README.md#build) to compile, run CTest, and package the plugin. For output, timing, and frontend changes, run the affected [controlled loopback checks](docs/VALIDATION.md#controlled-endpoint) in a portable OBS lab before testing a production endpoint.
 
+For buffering or splice changes, cover the live-fill and holding-screen modes, plus reconnects during an active delay.
+
 Keep commits focused and describe the behavior they change. Update the changelog and the relevant documentation for user-visible changes. See [AGENTS.md](AGENTS.md) for the project's synchronization rules and [THIRD-PARTY.md](THIRD-PARTY.md) for upstream code and notices.
 
 ## GitHub Actions

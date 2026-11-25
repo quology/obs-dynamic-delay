@@ -183,6 +183,8 @@ public:
         }
         layout->addLayout(presets);
         countdown_->setObjectName(QStringLiteral("delayViewerCountdown"));
+        countdown_->setToolTip(tr("Shows the countdown on the holding screen. Turn off Keep Gameplay Live While "
+                                  "Buffering in the Tools menu to use it."));
         layout->addWidget(countdown_);
 
         action_->setObjectName(QStringLiteral("delayAction"));
@@ -256,6 +258,17 @@ public:
             tr("Start Streaming with Dynamic Delay").toUtf8().constData()));
         if (startAction_)
             connect(startAction_, &QAction::triggered, this, [this] { startStream(); });
+        liveBufferingAction_ = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction(
+            tr("Keep Gameplay Live While Buffering").toUtf8().constData()));
+        if (liveBufferingAction_) {
+            liveBufferingAction_->setCheckable(true);
+            liveBufferingAction_->setChecked(liveWhileBuffering_);
+            connect(liveBufferingAction_, &QAction::toggled, this, [this](bool checked) {
+                liveWhileBuffering_ = checked;
+                save();
+                refresh();
+            });
+        }
         auto *diagnostics = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction(
             tr("Dynamic Delay Diagnostics").toUtf8().constData()));
         if (diagnostics)
@@ -331,7 +344,9 @@ public:
 
         seconds_->setEnabled(targetsEnabled);
         slider_->setEnabled(targetsEnabled);
-        countdown_->setEnabled(targetsEnabled);
+        countdown_->setEnabled(targetsEnabled && !liveWhileBuffering_);
+        if (liveBufferingAction_)
+            liveBufferingAction_->setEnabled(targetsEnabled);
         for (auto *preset : presetButtons_)
             preset->setEnabled(targetsEnabled);
         action_->setText(actionText);
@@ -435,12 +450,14 @@ private:
             data = obs_data_create();
         obs_data_set_default_int(data, "seconds", 30);
         obs_data_set_default_int(data, "capacityMiB", capacityBytes_ >> 20);
+        obs_data_set_default_bool(data, "liveWhileBuffering", true);
         seconds_->setValue(static_cast<int>(std::clamp<long long>(obs_data_get_int(data, "seconds"),
                                                                   minimumDelaySeconds, maximumDelaySeconds)));
         auto capacityMiB = std::clamp(obs_data_get_int(data, "capacityMiB"), 64LL, 4096LL);
         capacityBytes_ = static_cast<std::size_t>(capacityMiB) << 20;
         holdingScreen_ = static_cast<Screen>(std::clamp(obs_data_get_int(data, "screen"), 0LL, 2LL));
         mediaPath_ = QString::fromUtf8(obs_data_get_string(data, "path"));
+        liveWhileBuffering_ = obs_data_get_bool(data, "liveWhileBuffering");
         countdown_->setChecked(obs_data_get_bool(data, "countdown"));
         extraAudioMixes_ = obs_data_get_int(data, "extraAudioMixes") & ((1LL << MAX_OUTPUT_AUDIO_ENCODERS) - 1);
         for (std::size_t i = 0; i < hotkeys_.size(); ++i) {
@@ -462,6 +479,7 @@ private:
         obs_data_set_int(data, "capacityMiB", capacityBytes_ >> 20);
         obs_data_set_int(data, "screen", static_cast<int>(holdingScreen_));
         obs_data_set_string(data, "path", mediaPath_.toUtf8().constData());
+        obs_data_set_bool(data, "liveWhileBuffering", liveWhileBuffering_);
         obs_data_set_bool(data, "countdown", countdown_->isChecked());
         obs_data_set_int(data, "extraAudioMixes", extraAudioMixes_);
         for (std::size_t i = 0; i < hotkeys_.size(); ++i) {
@@ -480,7 +498,7 @@ private:
     {
         auto output = currentOutput();
         Options options{seconds_->value(), capacityBytes_, holdingScreen_, mediaPath_.trimmed(),
-                        countdown_->isChecked()};
+                        !liveWhileBuffering_ && countdown_->isChecked(), liveWhileBuffering_};
         if (enableDelay(output.get(), options))
             uiError_.clear();
         refresh();
@@ -559,6 +577,7 @@ private:
     QString uiError_;
     QString dotColor_;
     QPointer<QAction> startAction_;
+    QPointer<QAction> liveBufferingAction_;
     QDialog *diagnostics_ = nullptr;
     QLabel *diagnosticConnection_ = nullptr;
     QLabel *diagnosticMemory_ = nullptr;
@@ -573,6 +592,7 @@ private:
     std::array<QPushButton *, delayPresets.size()> presetButtons_{};
     std::size_t capacityBytes_ = Options{}.capacity;
     Screen holdingScreen_ = Screen::Black;
+    bool liveWhileBuffering_ = true;
     QString mediaPath_;
     QCheckBox *countdown_ = new QCheckBox(tr("Show countdown to viewers"));
 };

@@ -10,6 +10,7 @@ param(
     [ValidateRange(0,63)][int]$ExtraAudioMixes = 0,
     [ValidateRange(1024,65535)][int]$WebSocketPort = 24455,
     [ValidateRange(1024,65535)][int]$RtmpPort = 21935,
+    [switch]$LiveWhileBuffering,
     [switch]$TwitchVod,
     [switch]$Reconnect
 )
@@ -106,9 +107,10 @@ $Service |
     ConvertTo-Json -Depth 5 | Set-Content (Join-Path $Profile 'service.json') -Encoding utf8
 @{server_enabled=$true;server_port=$WebSocketPort;auth_required=$true;server_password='isolated-obs-test'} |
     ConvertTo-Json | Set-Content (Join-Path $WebSocket 'config.json') -Encoding utf8
-@{seconds=$Seconds;capacityMiB=64;screen=@{Black=0;Image=1;Video=2}[$Holding];countdown=$true;
-    path=$MediaPath;extraAudioMixes=$ExtraAudioMixes} |
-    ConvertTo-Json | Set-Content (Join-Path $Plugin 'settings.json') -Encoding utf8
+$DelaySettings = @{seconds=$Seconds;capacityMiB=64;screen=@{Black=0;Image=1;Video=2}[$Holding];countdown=$true;
+    path=$MediaPath;extraAudioMixes=$ExtraAudioMixes}
+if (!$LiveWhileBuffering) { $DelaySettings.liveWhileBuffering = $false }
+$DelaySettings | ConvertTo-Json | Set-Content (Join-Path $Plugin 'settings.json') -Encoding utf8
 $Exe = Join-Path $LabDirectory 'bin/64bit/obs64.exe'
 $Process = Start-Process $Exe -WorkingDirectory (Split-Path $Exe) -ArgumentList '--portable','--multi','--profile',
     'DelayLab','--collection','DelayLab','--disable-shutdown-check' -WindowStyle Hidden -PassThru

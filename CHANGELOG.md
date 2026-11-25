@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.5
 
+- Keep gameplay and audio live while the buffer fills, then replay the buffered program at normal speed. Canceling the fill keeps the live picture continuous.
+- Added a Tools menu toggle for the holding-screen mode and its viewer countdown. An automatic reconnect still fills behind a holding screen.
 - Added GitHub-hosted Windows x64 builds, test and package artifacts, and manual versioned releases.
 - Added contribution and synchronization instructions. Package names now use the configured CMake project version.
 

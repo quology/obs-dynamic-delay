@@ -23,15 +23,15 @@ The output uses the video and audio encoders selected by the OBS frontend. Attac
 | State | Encoded input | Network output |
 | --- | --- | --- |
 | LIVE | Forward immediately to the RTMP send queue | Current program |
-| BUFFERING | Retain packets beginning at the first IDR captured after the request | Holding video and AAC silence |
+| BUFFERING | Retain packets beginning at the first IDR captured after the request | Live program by default. In holding-screen mode or on reconnect, holding video and AAC silence. |
 | DELAYED | Retain new packets and pop due packets | Original encoded program at its original cadence |
 | RETURNING TO LIVE | Discard the FIFO immediately and wait for a newly captured IDR | Finish any available holding material, then splice to the current program |
 
 The delay FIFO is created on demand. OBS packet references retain the existing audio and video payload allocations. Queue accounting includes the payload plus a per-packet bookkeeping charge. The controller uses a condition variable and a steady clock, maps the first IDR's arrival to its deadline, and advances subsequent deadlines using encoder DTS deltas. The network sender has a separate 32 MiB and 2,048-packet cap. Data already sent to the OS TCP stack or ingest can still arrive during a switch. The plugin does not write delay media files. Normal Windows process paging is governed by the operating system.
 
-At a splice, the controller maps the new decode timestamp after the largest scheduled output DTS or PTS and applies the same offset to every track. The FLV muxer emits an AVC sequence header with the first IDR of the new segment. Holding IDRs carry in-band parameter sets, and the sender prefixes the first gameplay IDR after holding with the original encoder's parameter sets. Gameplay packet payloads stay untouched in the FIFO. The native transport converts Annex B access units to RTMP/FLV format on egress. The original PTS-minus-DTS offset survives timestamp rebasing.
+At a splice, the controller maps the new decode timestamp after the largest scheduled output DTS or PTS and applies the same offset to every track. After live buffering, the original encoder configuration stays active and playback begins at the buffered IDR. Canceling during a live fill drops only its FIFO and continues on the same output timeline. At a codec configuration change for holding media, the FLV muxer emits an AVC sequence header with the first IDR of the new segment. Holding IDRs carry in-band parameter sets, and the sender prefixes the first gameplay IDR after holding with the original encoder's parameter sets. Gameplay packet payloads stay untouched in the FIFO. The native transport converts Annex B access units to RTMP/FLV format on egress. The original PTS-minus-DTS offset survives timestamp rebasing.
 
-The plugin uses the native sender's normal TCP write path with one cancellable application queue. During delay and handoffs the plugin protects packet order and stops on sustained transport saturation. The live path uses the native frame-dropping and dynamic bitrate settings.
+The plugin uses the native sender's normal TCP write path with one cancellable application queue. During delayed playback and handoffs the plugin protects packet order and stops on sustained transport saturation. Live gameplay uses the native frame-dropping and dynamic bitrate settings, including during a live fill.
 
 ## Holding media
 

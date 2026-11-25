@@ -17,6 +17,8 @@ python tests/integration.py "$env:TEMP\obs-delay-black.flv"
 
 Use a separate lab directory and distinct port arguments for concurrent tests. For a yellow PNG or video fixture, run the lab with -Holding Image or -Holding Video and -MediaPath pointing to that fixture, then run the test with --holding-color yellow. Set -ExtraAudioMixes 2 and pass --audio-tracks 2 to exercise the sender's additional audio-track path. Use -TwitchVod and --audio-tracks 2 for Twitch VOD routing against the loopback receiver. Set -Encoder nvenc for an RTX hardware test. Add --recording-replay to exercise recording and replay with the test profile. Run the reconnect test against a lab started with -Reconnect. Use tests/fail_closed.py with a lab configured to play an invalid local video file.
 
+Use `-LiveWhileBuffering` when preparing the lab and `--live-while-buffering` with `tests/integration.py` to verify the default live-fill mode. The capture must play through a canceled fill, show two fixture colors live, replay those colors at the configured delay, and return to live with continuous timestamps.
+
 ~~~powershell
 python tests/reconnect.py "$env:TEMP\obs-delay-reconnect.flv"
 ~~~
@@ -29,6 +31,7 @@ python tests/reconnect.py "$env:TEMP\obs-delay-reconnect.flv"
 | Compact dock | OBS Yami Default and Light both rendered the dock with the native slider at 300 × 218 px. At 300, 400, and 560 px widths, all five 26 px preset buttons fit their labels. The slider, numeric field, and presets stayed synchronized, and the slider locked during buffering and delayed playback. Loopback tests exercised Tools startup, buffering countdown, cancel, delayed playback, and return to live in both themes. |
 | Windows artifacts | The installer and uninstaller ran against a temporary directory. The installer, extracted ZIP, and standalone DLL matched by SHA-256. |
 | x264 and AAC | Direct RTMP tests passed for black, a still image, and a looping video with countdown enabled. A mid-hold seek decoded using the repeated H.264 parameter sets. |
+| Live buffering | x264 and NVENC continued to show gameplay during the fill, repeated the expected footage after about three seconds, and decoded without black frames. In the x264 run, two AAC tracks stayed aligned and recording and replay stayed active. Canceling the first fill kept the live sequence continuous. |
 | Additional AAC track | Two AAC tracks and H.264 decoded after both splices. The endpoint DTS values differed by at most 21 ms in that run. |
 | Reconnect | A disconnected receiver was replaced during a three-second delay. The new stream decoded 3.1 seconds of holding video before the new gameplay segment appeared. |
 | Invalid holding media | OBS stopped the stream and the loopback receiver received no frames of the newly selected program. |
