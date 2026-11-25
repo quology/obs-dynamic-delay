@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Updated the GitHub README with dock screenshots, Windows downloads, a quick start, and a comparison of the two buffering modes.
+
 ## 0.2.7
 
 - Added a native Options dropdown to the dock for plugin stream startup, the live-buffering setting, and diagnostics.
