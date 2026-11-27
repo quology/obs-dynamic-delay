@@ -61,7 +61,8 @@ The default cap is **512 MiB**. While live, the dock warns when its estimate rea
 ## Compatibility
 
 - **Verified on a local RTMP endpoint** with x264 and NVIDIA NVENC H.264, AAC, multiple audio tracks, recording and replay, and Twitch VOD track routing.
-- **Production validation is pending** for Twitch, YouTube, Kick, RTMPS ingest, Twitch VOD ingest, AMD AMF, and Intel Quick Sync.
+- **Verified on an unlisted YouTube RTMPS stream** with a synthetic test feed. The video played through a four-second delay cycle with zero OBS network-dropped frames during the transitions.
+- **Further validation is pending** for Twitch, Kick, Twitch VOD ingest, AMD AMF, and Intel Quick Sync.
 - **This build targets** OBS Studio 33.0.3 on Windows 11 x64 with one H.264 video stream and AAC audio. Use that configuration with Enhanced Broadcasting turned off.
 
 See the [test coverage and measured benchmarks](docs/VALIDATION.md).

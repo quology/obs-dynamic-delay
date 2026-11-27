@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(obs-dynamic-delay VERSION 0.2.8 LANGUAGES C CXX)
+project(obs-dynamic-delay VERSION 1.0.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)

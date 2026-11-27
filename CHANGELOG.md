@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0
+
+Dynamic Delay 1.0 packages the plugin from 0.2.8 with no changes to streaming behavior. It targets OBS Studio 33.0.3 on Windows 11 x64 with H.264 video and AAC audio.
+
+- Set delays from 1 to 300 seconds from the OBS dock. Keep the live program visible while buffering or use a holding screen with an optional countdown.
+- Buffered audio and video stay in RAM. The dock warns about high estimated RAM usage and suggests a shorter delay when one is available.
+- A four-second unlisted YouTube RTMPS test on 0.2.8 verified that video continued during buffering, replayed at normal speed, and jumped forward on return to live. OBS reported zero network-dropped frames during the transitions. Viewer audio-video sync was unmeasured.
+
+Close OBS before installing. Start through **Docks → Dynamic Delay → Options → Start Streaming with Dynamic Delay**.
+
 ## 0.2.8
 
 This release targets OBS Studio 33.0.3 on Windows 11 x64 with H.264 video and AAC audio. Close OBS before installing. To start a stream with the plugin, open the Dynamic Delay dock and select **Options → Start Streaming with Dynamic Delay**.
