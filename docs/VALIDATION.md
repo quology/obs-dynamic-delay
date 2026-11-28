@@ -39,7 +39,7 @@ python tests/reconnect.py "$env:TEMP\obs-delay-reconnect.flv"
 | Invalid holding media | OBS stopped the stream and the loopback receiver received no frames of the newly selected program. |
 | NVENC, recording and replay | The RTX 4070 streamed through the black hold and both splices. Recording and replay stayed active through the delay. The recording decoded as the live program throughout. |
 | Twitch VOD routing | OBS attached its native archive encoder in a Twitch service profile pointed at loopback. Both AAC tracks reached the receiver through the holding screen and both splices. |
-| YouTube RTMPS | An unlisted 0.2.8 stream used a synthetic program clock and tone. With a four-second target, the replay showed that the clock advanced during buffering, jumped back about four seconds when delay started, and moved forward when OBS returned to live. OBS reported zero network-dropped frames and no reconnects during the transitions. Viewer audio-video sync was unmeasured. |
+| YouTube RTMPS | An unlisted pre-release test of the streaming code in v1.0 used a synthetic program clock and tone. With a four-second target, the replay showed that the clock advanced during buffering, jumped back about four seconds when delay started, and moved forward when OBS returned to live. OBS reported zero network-dropped frames and no reconnects during the transitions. Viewer audio-video sync was unmeasured. |
 | Other providers and encoders | Twitch, Kick, Twitch VOD ingest, AMF and Quick Sync require separate validation. Enhanced Broadcasting and additional codecs are outside this build. |
 
 ## Measured loopback benchmark
