@@ -13,9 +13,9 @@ Switch an active OBS stream between live and delayed playback from a native dock
 
 ## Demo
 
-The dock is on the left and the local RTMP viewer feed is on the right. Watch the program clock jump back when a four-second delay begins and jump ahead when the streamer returns to live.
+The v1.0 demo pairs the OBS dock with the video received by a local RTMP viewer. The program clock keeps moving during buffering, jumps back four seconds when delayed playback begins, then jumps forward when the streamer returns to live.
 
-![OBS dock and local viewer feed during enable delay and return to live](docs/images/dynamic-delay-demo.gif)
+![Dynamic Delay v1.0 demo showing the OBS dock and viewer feed through live buffering, delayed playback, and return to live](docs/images/dynamic-delay-demo.gif)
 
 ## Install
 
