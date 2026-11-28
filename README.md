@@ -34,12 +34,14 @@ Find the start, enable, return, and toggle shortcuts in **Settings → Hotkeys**
 
 ## What viewers see
 
-| Buffering mode | While a 30-second buffer fills | When the delay begins |
-| --- | --- | --- |
-| **Keep Gameplay Live While Buffering** on by default | Viewers keep seeing and hearing the live program. The dock shows **Still live** and counts down to the replay. | The stream jumps back and plays the buffered program at normal speed. Viewers see the first stretch twice. |
-| **Keep Gameplay Live While Buffering** off | Viewers see a silent holding screen. Turn on **Show countdown to viewers** to show the seconds remaining. | The buffered program starts playing at normal speed. |
+**Viewers can see a countdown only in holding-screen mode.** The OBS dock shows a separate countdown for you in either mode.
 
-Turn off **Keep Gameplay Live While Buffering** in **Options** before enabling delay if you want to hide gameplay during the fill. The plugin sends through the same stream connection. OBS encodes gameplay once, and the plugin keeps the compressed audio and video in RAM only while delay is enabled. The platform's usual playback latency still applies.
+Before enabling delay, open **Options** in the Dynamic Delay dock and set **Keep Gameplay Live While Buffering**.
+
+- **On (default).** Viewers keep seeing and hearing the live stream while the buffer fills. When the delay starts, the stream jumps back and replays the buffered stretch at normal speed. With a 30-second target, viewers see about 30 seconds of gameplay twice.
+- **Off (holding screen).** Viewers see a silent holding screen while the buffer fills. Check **Show countdown to viewers** to add a timer to that screen. Once the buffer is ready, gameplay starts playing at normal speed with the delay applied.
+
+Both modes use the same streaming connection during normal switching. OBS encodes gameplay once, and the plugin stores compressed audio and video in RAM during buffering and delayed playback. Your platform's usual playback latency still applies.
 
 ## RAM estimates
 
