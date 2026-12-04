@@ -17,6 +17,15 @@ The v1.0 demo pairs the OBS dock with the video received by a local RTMP viewer.
 
 ![Dynamic Delay v1.0 demo showing the OBS dock and viewer feed through live buffering, delayed playback, and return to live](docs/images/dynamic-delay-demo.gif)
 
+### Unlisted YouTube test
+
+The published v1.0 build ran two four-second delay cycles over YouTube RTMPS using a test clock and tone. [Full unlisted replay](https://www.youtube.com/watch?v=7dpn_yKjfGg)
+
+- **Live buffering.** The clock kept moving while the buffer filled. The feed then replayed about four seconds of footage and jumped forward on return to live. [Watch from 0:13](https://www.youtube.com/watch?v=7dpn_yKjfGg&t=13s)
+- **Holding-screen mode.** Viewers saw the countdown on the black holding screen. The delayed feed then started and later returned to live. [Watch from 0:57](https://www.youtube.com/watch?v=7dpn_yKjfGg&t=57s)
+
+OBS reported zero network-dropped frames and no reconnects in either cycle. The YouTube replay verified the video transitions. Audio-video timestamps were checked in the local loopback tests. [Validation guide](docs/VALIDATION.md#controlled-endpoint)
+
 ## Install
 
 1. Sign in to GitHub and download the Windows x64 installer or ZIP from the release's **Assets** section. The same page includes the release notes and SHA-256 checksums. [Latest release](https://github.com/quology/obs-dynamic-delay/releases/latest)
@@ -63,7 +72,7 @@ The default cap is **512 MiB**. While live, the dock warns when its estimate rea
 ## Compatibility
 
 - **Verified on a local RTMP endpoint** with x264 and NVIDIA NVENC H.264, AAC, multiple audio tracks, recording and replay, and Twitch VOD track routing.
-- **Verified on an unlisted YouTube RTMPS stream** with a synthetic test feed. The video played through a four-second delay cycle with zero OBS network-dropped frames during the transitions.
+- **Verified on YouTube RTMPS** in both buffering modes. [Test results and replay](#unlisted-youtube-test)
 - **Further validation is pending** for Twitch, Kick, Twitch VOD ingest, AMD AMF, and Intel Quick Sync.
 - **This build targets** OBS Studio 33.0.3 on Windows 11 x64 with one H.264 video stream and AAC audio. Use that configuration with Enhanced Broadcasting turned off.
 
